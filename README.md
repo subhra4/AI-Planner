@@ -81,3 +81,49 @@ Set production env vars:
 - `VITE_API_BASE_URL`
 
 Before launch, replace `AUTO_CREATE_TABLES=true` with Alembic migrations, add user authentication, and enable HTTPS-only cookies or token-based auth.
+
+## Cloud Run Public Demo
+
+The root `Dockerfile` builds the React frontend and FastAPI backend into a single container. Cloud Run exposes this container at one HTTPS URL, and FastAPI serves both the frontend and the `/api` endpoints.
+
+This deployment is a shared demo. It has no user authentication, so every visitor can see and modify the same planner items.
+
+### Prerequisites
+
+1. Create a Neon Postgres project and copy its pooled connection string. Choose a region near your users.
+2. Create a Google Cloud project with billing enabled.
+3. In Google Cloud, enable Cloud Run, Cloud Build, Artifact Registry, and Secret Manager APIs.
+4. Open Cloud Shell in the Google Cloud Console and clone this repository.
+
+### Store Secrets
+
+In Cloud Shell, store the Neon connection string as a secret. The application accepts a standard Neon `postgresql://` URL and converts it to the async Psycopg format at runtime.
+
+```bash
+printf '%s' 'NEON_CONNECTION_STRING' | gcloud secrets create ai-planner-database-url --data-file=-
+```
+
+If you want AI-polished answers, store the OpenAI key separately:
+
+```bash
+printf '%s' 'OPENAI_API_KEY' | gcloud secrets create ai-planner-openai-key --data-file=-
+```
+
+### Deploy
+
+Run this from the repository root in Cloud Shell. `asia-south1` is Mumbai; choose another supported region if your Neon database is elsewhere.
+
+```bash
+gcloud run deploy ai-planner \
+  --source . \
+  --region asia-south1 \
+  --allow-unauthenticated \
+  --min-instances 0 \
+  --max-instances 1 \
+  --set-env-vars AUTO_CREATE_TABLES=true,OPENAI_MODEL=gpt-5 \
+  --update-secrets DATABASE_URL=ai-planner-database-url:latest,OPENAI_API_KEY=ai-planner-openai-key:latest
+```
+
+To deploy without the optional OpenAI integration, omit the `OPENAI_API_KEY` secret and remove `OPENAI_API_KEY=ai-planner-openai-key:latest` from the command.
+
+Cloud Run prints the public HTTPS URL after a successful deployment. Use the Cloud Run dashboard to set a billing budget and alert before sharing the app widely.
