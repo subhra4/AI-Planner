@@ -1,6 +1,9 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarDays, Check, Mic, Plus, Send, Trash2, Volume2 } from "lucide-react";
-import { askPlanner, createPlan, deletePlan, listPlans, PlanInput, PlanItem, Priority, updatePlan } from "./api";
+import { CalendarDays, Check, LogOut, Mic, Plus, Send, Trash2, Volume2 } from "lucide-react";
+import {
+  askPlanner, clearStoredToken, createPlan, deletePlan, getCurrentUser, getStoredToken, login,
+  listPlans, PlanInput, PlanItem, Priority, setStoredToken, signup, updatePlan, User
+} from "./api";
 
 const priorities: Priority[] = ["low", "medium", "high", "urgent"];
 
@@ -47,6 +50,11 @@ function priorityRank(priority: Priority) {
 }
 
 export function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(Boolean(getStoredToken()));
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
   const [selectedDate, setSelectedDate] = useState(todayIso());
   const [items, setItems] = useState<PlanItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -63,6 +71,14 @@ export function App() {
     priority: "medium",
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
   });
+
+  useEffect(() => {
+    if (!getStoredToken()) return;
+    void getCurrentUser()
+      .then(setUser)
+      .catch(() => clearStoredToken())
+      .finally(() => setAuthLoading(false));
+  }, []);
 
   const sortedItems = useMemo(
     () =>
@@ -87,8 +103,30 @@ export function App() {
   }
 
   useEffect(() => {
-    void loadPlans(selectedDate);
-  }, [selectedDate]);
+    if (user) void loadPlans(selectedDate);
+  }, [selectedDate, user]);
+
+  async function handleAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    try {
+      const response = authMode === "signup"
+        ? await signup(authEmail, authPassword)
+        : await login(authEmail, authPassword);
+      setStoredToken(response.access_token);
+      setUser(response.user);
+      setAuthPassword("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to sign in");
+    }
+  }
+
+  function handleLogout() {
+    clearStoredToken();
+    setUser(null);
+    setItems([]);
+    setChatAnswer("");
+  }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -155,6 +193,31 @@ export function App() {
     recognition.onend = () => setListening(false);
     setListening(true);
     recognition.start();
+  }
+
+  if (authLoading) {
+    return <main className="auth-shell"><p className="muted">Loading your planner...</p></main>;
+  }
+
+  if (!user) {
+    return (
+      <main className="auth-shell">
+        <section className="auth-panel">
+          <p className="eyebrow">AI Planner</p>
+          <h1>{authMode === "login" ? "Welcome back." : "Create your planner."}</h1>
+          <p className="auth-copy">Your schedule stays private to your account.</p>
+          <form className="auth-form" onSubmit={handleAuth}>
+            <label>Email<input type="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} required /></label>
+            <label>Password<input type="password" minLength={8} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} required /></label>
+            {error ? <p className="error">{error}</p> : null}
+            <button className="primary-button" type="submit">{authMode === "login" ? "Log in" : "Create account"}</button>
+          </form>
+          <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "login" ? "signup" : "login"); setError(""); }}>
+            {authMode === "login" ? "Need an account? Sign up" : "Already have an account? Log in"}
+          </button>
+        </section>
+      </main>
+    );
   }
 
   return (
@@ -262,6 +325,10 @@ export function App() {
             <p className="eyebrow">Chat</p>
             <h2>Ask your schedule</h2>
           </div>
+          <button className="icon-button" onClick={handleLogout} title="Log out" type="button">
+            <LogOut size={17} aria-hidden="true" />
+            <span>Log out</span>
+          </button>
         </div>
         <div className="chat-answer" aria-live="polite">
           {chatAnswer || "Try: What do I have tomorrow between 2pm and 5pm?"}

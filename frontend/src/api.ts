@@ -33,7 +33,32 @@ export interface ChatResponse {
   items: PlanItem[];
 }
 
+export interface User {
+  id: string;
+  email: string;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: "bearer";
+  user: User;
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
+const TOKEN_KEY = "ai_planner_access_token";
+
+export function getStoredToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearStoredToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
 
 function cleanPlanInput(input: Partial<PlanInput>) {
   const payload = { ...input };
@@ -48,6 +73,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...(getStoredToken() ? { Authorization: `Bearer ${getStoredToken()}` } : {}),
       ...options?.headers
     }
   });
@@ -95,4 +121,22 @@ export async function askPlanner(message: string): Promise<ChatResponse> {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
     })
   });
+}
+
+export async function signup(email: string, password: string): Promise<AuthResponse> {
+  return request<AuthResponse>("/api/auth/signup", {
+    method: "POST",
+    body: JSON.stringify({ email, password })
+  });
+}
+
+export async function login(email: string, password: string): Promise<AuthResponse> {
+  return request<AuthResponse>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password })
+  });
+}
+
+export async function getCurrentUser(): Promise<User> {
+  return request<User>("/api/auth/me");
 }

@@ -33,6 +33,56 @@ button {
   background: #cad4d0;
 }
 
+.auth-shell {
+  align-items: center;
+  background: #eef2f1;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.auth-panel {
+  background: #f7f8f4;
+  border: 1px solid #dfe5e2;
+  border-radius: 8px;
+  max-width: 440px;
+  padding: 32px;
+  width: 100%;
+}
+
+.auth-copy {
+  color: #64736d;
+  margin: 10px 0 24px;
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form label {
+  display: grid;
+  font-weight: 700;
+  gap: 7px;
+}
+
+.auth-form input {
+  background: #ffffff;
+  border: 1px solid #d6ddd9;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.text-button {
+  background: transparent;
+  border: 0;
+  color: #2d7d6f;
+  font-weight: 700;
+  margin-top: 18px;
+  padding: 0;
+}
+
 .planner-panel,
 .chat-panel {
   background: #f7f8f4;

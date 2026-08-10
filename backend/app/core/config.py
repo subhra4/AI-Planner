@@ -24,6 +24,11 @@ class Settings(BaseSettings):
         validation_alias="BACKEND_CORS_ORIGINS",
     )
     auto_create_tables: bool = Field(default=True, validation_alias="AUTO_CREATE_TABLES")
+    jwt_secret_key: str = Field(
+        default="change-this-development-secret-before-production",
+        validation_alias="JWT_SECRET_KEY",
+    )
+    jwt_expire_minutes: int = Field(default=10080, validation_alias="JWT_EXPIRE_MINUTES")
     openai_api_key: str | None = Field(default=None, validation_alias="OPENAI_API_KEY")
     openai_model: str = Field(default="gpt-5", validation_alias="OPENAI_MODEL")
 

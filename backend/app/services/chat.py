@@ -6,6 +6,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.models.user import User
 from app.services.ai import polish_schedule_answer
 from app.services.plans import list_plan_items
 
@@ -90,7 +91,7 @@ def _format_items(items: list) -> str:
     return "Here is what I found:\n" + "\n".join(lines)
 
 
-async def answer_schedule_question(session: AsyncSession, payload: ChatRequest) -> ChatResponse:
+async def answer_schedule_question(session: AsyncSession, payload: ChatRequest, user: User) -> ChatResponse:
     today = payload.today or date.today()
     scheduled_date = _parse_relative_date(payload.message, today)
     start_time, end_time = _parse_time_window(payload.message)
@@ -110,6 +111,7 @@ async def answer_schedule_question(session: AsyncSession, payload: ChatRequest) 
 
     items = await list_plan_items(
         session,
+        user,
         scheduled_date=scheduled_date,
         start_time=start_time,
         end_time=end_time,

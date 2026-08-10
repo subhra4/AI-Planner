@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import chat, plans
+from app.api.routes import auth, chat, plans
 from app.core.config import get_settings
 from app.db.init_db import create_tables
 
@@ -33,6 +33,7 @@ app.add_middleware(
 
 app.include_router(plans.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
+app.include_router(auth.router, prefix="/api")
 
 
 @app.get("/health")
